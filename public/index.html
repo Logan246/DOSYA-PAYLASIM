@@ -3,294 +3,69 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Zeybek Drive Pro | Cloud Management</title>
+    <title>Zeybek Drive Pro | Enterprise</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <style>
-        :root { --primary: #0070e0; --bg: #f5f7f9; --dark: #1e2124; --text: #333; --sidebar-w: 260px; }
-        body { margin: 0; font-family: 'Inter', sans-serif; display: flex; height: 100vh; background: var(--bg); color: var(--text); overflow: hidden; }
-        
-        /* Sidebar */
-        .sidebar { width: var(--sidebar-w); background: var(--dark); color: white; display: flex; flex-direction: column; padding: 20px; flex-shrink: 0; }
-        .sidebar h2 { font-size: 1.1rem; color: var(--primary); margin-bottom: 25px; display: flex; align-items: center; gap: 10px; }
-        .recent-section { margin-top: 10px; flex-grow: 1; overflow-y: auto; }
-        .recent-item { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 6px; font-size: 12px; cursor: pointer; color: #ccc; }
-        .recent-item:hover { background: rgba(255,255,255,0.05); color: white; }
-
-        .main { flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; }
-        
-        header { background: white; padding: 10px 25px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ddd; height: 50px; }
-        .action-bar { display: none; align-items: center; gap: 15px; flex-grow: 1; padding-left: 20px; }
-        .action-bar .btn-group { display: flex; gap: 5px; border-right: 1px solid #eee; padding-right: 15px; }
-
-        .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-        .breadcrumb b { cursor: pointer; color: var(--primary); }
-
-        .content { padding: 20px; overflow-y: auto; flex-grow: 1; outline: none; }
-        
-        /* Odak ve Seçim */
-        .focused { background: #eef6ff !important; outline: 1px solid var(--primary); }
-        .clickable, tr.file-row, .grid-item, .breadcrumb b { cursor: pointer !important; }
-
-        /* Grid View */
-        .grid-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 15px; }
-        .grid-item { background: white; padding: 15px; border-radius: 10px; border: 1px solid #eee; position: relative; display: flex; flex-direction: column; align-items: center; }
-        .grid-item .preview { width: 100%; height: 80px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
-        .grid-item img { max-width: 100%; max-height: 100%; object-fit: cover; border-radius: 4px; }
-        .grid-name { font-size: 12px; font-weight: 500; text-align: center; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-        /* List View */
-        .file-list-container { background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
-        table { width: 100%; border-collapse: collapse; }
-        th { background: #fafafa; padding: 12px; text-align: left; font-size: 11px; color: #888; border-bottom: 1px solid #eee; }
-        td { padding: 10px 12px; border-bottom: 1px solid #eee; font-size: 13px; }
-        
-        .btn { padding: 6px 12px; border-radius: 6px; border: none; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; background: #eee; color: var(--text); }
-        .btn:hover { background: #ddd; }
-        .btn-primary { background: var(--primary); color: white; }
-        .btn-danger { background: #fee; color: #d32f2f; }
-
-        .view-btn { padding: 6px 10px; border: 1px solid #ddd; background: white; cursor: pointer; }
-        .view-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
-    </style>
+    <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-
-<div class="sidebar">
-    <h2><i class="fas fa-hdd"></i> ZEYBEK DRIVE</h2>
-    <button class="btn btn-primary" onclick="yeniKlasor()"><i class="fas fa-plus"></i> Yeni Klasör</button>
-    
-    <div class="recent-section">
-        <h4 style="font-size:10px; color:#666; margin-bottom:10px;">SON EKLENENLER</h4>
-        <div id="recentList"></div>
+    <div class="sidebar">
+        <div class="sidebar-top">
+            <h2><i class="fas fa-hdd"></i> ZEYBEK DRIVE</h2>
+            <button class="btn-new" onclick="App.handlers.yeniKlasor()">
+                <i class="fas fa-plus"></i> Yeni Klasör
+            </button>
+        </div>
+        <div class="sidebar-bottom">
+            <div class="user-info">
+                <span id="userNameDisplay">YÜKLENİYOR...</span><br>
+                <small>IT ADMIN PANEL</small>
+            </div>
+            <a href="/logout" class="logout-link"><i class="fas fa-sign-out-alt"></i> Güvenli Çıkış</a>
+        </div>
     </div>
-    
-    <div style="margin-top:auto; font-size:11px; color:#555; padding:10px 0;">
-        <span id="userNameDisplay"></span> | IT ADMIN
+
+    <div class="main">
+        <header>
+            <div id="defaultHeader" class="header-full-width">
+                <div class="header-left">
+                    <div class="breadcrumb" id="pathLinks"></div>
+                    <div class="search-container">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="searchInput" placeholder="Sistemde ara...">
+                    </div>
+                </div>
+                <div class="header-right">
+                    <div class="view-controls">
+                        <button class="view-btn active" id="setGrid"><i class="fas fa-th-large"></i></button>
+                        <button class="view-btn" id="setList"><i class="fas fa-list"></i></button>
+                    </div>
+                    <button class="btn btn-primary" onclick="document.getElementById('fileUp').click()">
+                        <i class="fas fa-upload"></i> Yükle
+                    </button>
+                    <input type="file" id="fileUp" multiple style="display:none">
+                </div>
+            </div>
+
+            <div id="actionBar" class="action-bar-overlay" style="display:none;">
+                <div class="action-status">
+                    <i class="fas fa-check-double"></i>
+                    <span id="selectedInfo"></span>
+                </div>
+                <div class="action-group">
+                    <button class="btn btn-action" id="btnMove"><i class="fas fa-arrows-alt"></i> Taşı</button>
+                    <button class="btn btn-danger" id="btnDelete"><i class="fas fa-trash"></i> Sil</button>
+                    <div class="v-divider"></div>
+                    <button class="btn-icon-only" id="btnCancelSelection"><i class="fas fa-times"></i></button>
+                </div>
+            </div>
+        </header>
+
+        <div class="content-area" id="mainContent"></div>
     </div>
-    <a href="/logout" style="color:#ff4d4d; text-decoration:none; font-size:12px;"><i class="fas fa-sign-out-alt"></i> Çıkış Yap</a>
-</div>
 
-<div class="main">
-    <header>
-        <div id="defaultHeader" style="display:flex; align-items:center; gap:20px; flex-grow:1;">
-            <div class="breadcrumb" id="pathLinks"></div>
-        </div>
-
-        <div id="actionBar" class="action-bar">
-            <span id="selectedInfo" style="font-size:13px; font-weight:bold; color:var(--primary); margin-right:15px;"></span>
-            <div class="btn-group">
-                <button class="btn" onclick="aksiyonIndir()" id="btnDownloadTop"><i class="fas fa-download"></i> İndir</button>
-                <button class="btn" onclick="aksiyonAdDegistir()"><i class="fas fa-pen"></i> Yeniden Adlandır</button>
-                <button class="btn-danger btn" onclick="topluSil()"><i class="fas fa-trash"></i> Sil</button>
-            </div>
-            <div style="display:flex; align-items:center; gap:8px;">
-                <span style="font-size:12px; color:#666;">Şuraya Taşı:</span>
-                <select id="moveTargetTop" style="padding:4px; border-radius:4px; font-size:12px; border:1px solid #ccc;"></select>
-                <button class="btn btn-primary" onclick="topluTasi()">Taşı</button>
-            </div>
-            <button class="btn" style="margin-left:auto" onclick="hepsiniSec(false)"><i class="fas fa-times"></i></button>
-        </div>
-
-        <div style="display:flex; align-items:center; gap:10px;">
-            <div style="display:flex; border-radius:6px; overflow:hidden;">
-                <button class="view-btn active" id="btnList" onclick="viewDegistir('list')"><i class="fas fa-list"></i></button>
-                <button class="view-btn" id="btnGrid" onclick="viewDegistir('grid')"><i class="fas fa-th-large"></i></button>
-            </div>
-            <button class="btn btn-primary" onclick="document.getElementById('fileUp').click()"><i class="fas fa-upload"></i> Yükle</button>
-            <input type="file" id="fileUp" multiple style="display:none" onchange="yukle(this.files)">
-        </div>
-    </header>
-
-    <div class="content" id="mainContent" tabindex="0"></div>
-</div>
-
-<script>
-    let currentPath = "";
-    let items = [];
-    let currentView = 'list';
-    let focusedIndex = -1;
-
-    // İsim temizleme fonksiyonu (Sayılı isimleri temizler)
-    function temizIsim(name) {
-        if (!name) return "";
-        return name.includes('_') && !isNaN(name.split('_')[0]) ? name.split('_').slice(1).join('_') : name;
-    }
-
-    async function init() {
-        const res = await fetch(`/api/browse?path=${encodeURIComponent(currentPath)}`);
-        const data = await res.json();
-        items = data.items;
-        document.getElementById('userNameDisplay').innerText = data.user.name.toUpperCase();
-        
-        breadcrumbCiz();
-        ekraniCiz();
-        secimGuncelle();
-        sonEklenenler();
-    }
-
-    async function sonEklenenler() {
-        const res = await fetch('/api/all-data');
-        const data = await res.json();
-        document.getElementById('recentList').innerHTML = data.recent.map(f => `
-            <div class="recent-item" onclick="location.href='/download?path=${encodeURIComponent(f.path)}'">
-                <i class="fas fa-file-alt"></i> <span>${temizIsim(f.displayName)}</span>
-            </div>
-        `).join('');
-        
-        const moveTarget = document.getElementById('moveTargetTop');
-        moveTarget.innerHTML = `<option value="">Root (Ana Dizin)</option>` + data.folders.map(f => `<option value="${f}">${f}</option>`).join('');
-    }
-
-    function ekraniCiz() {
-        const container = document.getElementById('mainContent');
-        if (currentView === 'list') {
-            container.innerHTML = `
-                <div class="file-list-container">
-                    <table>
-                        <thead><tr><th style="width:30px;"><input type="checkbox" onclick="hepsiniSec(this.checked)"></th><th>Ad</th><th>Boyut</th><th>Tarih</th></tr></thead>
-                        <tbody>${items.map((i, idx) => listeSatiri(i, idx)).join('')}</tbody>
-                    </table>
-                </div>`;
-        } else {
-            container.innerHTML = `<div class="grid-container">${items.map((i, idx) => gridKutusu(i, idx)).join('')}</div>`;
-        }
-    }
-
-    // ONCLICK DÜZELTİLDİ: Tıklama karmaşası giderildi
-    function listeSatiri(i, idx) {
-        const isImg = [".jpg",".png",".jpeg",".gif"].includes(i.ext);
-        const displayName = temizIsim(i.isDir ? i.name : i.displayName);
-        return `
-            <tr class="file-row ${focusedIndex === idx ? 'focused' : ''}" onclick="fokusla(${idx}, event)">
-                <td><input type="checkbox" class="file-check" data-path="${i.path}" onchange="secimGuncelle()" onclick="event.stopPropagation()"></td>
-                <td>
-                    ${i.isDir ? '<i class="fas fa-folder" style="color:#ffca28; margin-right:8px"></i>' : (isImg ? `<img src="/download?path=${encodeURIComponent(i.path)}" style="width:24px; height:24px; object-fit:cover; margin-right:8px; border-radius:3px;">` : '<i class="fas fa-file-alt" style="color:#999; margin-right:8px"></i>')}
-                    <span class="clickable" onclick="if(${i.isDir}) { event.stopPropagation(); git('${i.path.replace(/\\/g, '\\\\')}'); }">${displayName}</span>
-                </td>
-                <td>${i.isDir ? '--' : i.size + ' KB'}</td>
-                <td>${new Date(i.date).toLocaleDateString()}</td>
-            </tr>`;
-    }
-
-    function gridKutusu(i, idx) {
-        const isImg = [".jpg",".png",".jpeg",".gif"].includes(i.ext);
-        const displayName = temizIsim(i.isDir ? i.name : i.displayName);
-        const preview = i.isDir ? '<i class="fas fa-folder fa-4x" style="color:#ffca28"></i>' : (isImg ? `<img src="/download?path=${encodeURIComponent(i.path)}">` : '<i class="fas fa-file-alt fa-3x" style="color:#999"></i>');
-        return `
-            <div class="grid-item ${focusedIndex === idx ? 'focused' : ''}" onclick="fokusla(${idx}, event)" ondblclick="if(${i.isDir}) git('${i.path.replace(/\\/g, '\\\\')}')">
-                <input type="checkbox" class="file-check" style="position:absolute; top:8px; left:8px" data-path="${i.path}" onchange="secimGuncelle()" onclick="event.stopPropagation()">
-                <div class="preview">${preview}</div>
-                <div class="grid-name">${displayName}</div>
-            </div>`;
-    }
-
-    function secimGuncelle() {
-        const c = document.querySelectorAll('.file-check:checked');
-        const defaultHeader = document.getElementById('defaultHeader');
-        const actionBar = document.getElementById('actionBar');
-        const selectedInfo = document.getElementById('selectedInfo');
-
-        if (c.length > 0) {
-            defaultHeader.style.display = 'none';
-            actionBar.style.display = 'flex';
-            selectedInfo.innerText = `${c.length} öge seçildi`;
-            document.getElementById('btnDownloadTop').style.display = c.length === 1 ? 'inline-flex' : 'none';
-        } else {
-            defaultHeader.style.display = 'flex';
-            actionBar.style.display = 'none';
-        }
-    }
-
-    function fokusla(idx, event) {
-        // Eğer tıklanan yer checkbox değilse sadece fokusla
-        if (event && event.target.type === 'checkbox') return;
-        focusedIndex = idx;
-        ekraniCiz();
-    }
-
-    function aksiyonIndir() {
-        const c = document.querySelector('.file-check:checked');
-        if(c) window.location.href = `/download?path=${encodeURIComponent(c.dataset.path)}`;
-    }
-
-    function aksiyonAdDegistir() {
-        const c = document.querySelector('.file-check:checked');
-        if(c) {
-            const item = items.find(i => i.path === c.dataset.path);
-            adDegistir(c.dataset.path, item.isDir ? item.name : item.displayName);
-        }
-    }
-
-    // Klavye & Navigasyon
-    document.addEventListener('keydown', (e) => {
-        if (e.target.tagName === 'INPUT') return;
-        if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); focusedIndex = Math.min(focusedIndex + 1, items.length - 1); if(focusedIndex === -1) focusedIndex = 0; ekraniCiz(); }
-        if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); focusedIndex = Math.max(focusedIndex - 1, 0); ekraniCiz(); }
-        if (e.key === ' ') { 
-            e.preventDefault(); 
-            if(focusedIndex > -1) { 
-                const cb = document.querySelectorAll('.file-check')[focusedIndex]; 
-                cb.checked = !cb.checked; 
-                secimGuncelle(); 
-            } 
-        }
-        if (e.key === 'Enter' && focusedIndex > -1) { 
-            const item = items[focusedIndex]; 
-            if(item.isDir) git(item.path.replace(/\\/g, '\\\\')); 
-        }
-        if (e.key === 'Delete') topluSil();
-        if (e.key === 'F2' && focusedIndex > -1) aksiyonAdDegistir();
-    });
-
-    function viewDegistir(v) { currentView = v; document.getElementById('btnList').classList.toggle('active', v==='list'); document.getElementById('btnGrid').classList.toggle('active', v==='grid'); ekraniCiz(); }
-    function git(p) { currentPath = p; focusedIndex = -1; init(); }
-    
-    function breadcrumbCiz() {
-        const parts = currentPath.split('\\').filter(p => p);
-        let html = `<b onclick="git('')">Ana Dizin</b>`;
-        let temp = "";
-        parts.forEach(p => { temp += (temp ? "\\" : "") + p; html += ` / <b onclick="git('${temp.replace(/\\/g, '\\\\')}')">${p}</b>`; });
-        document.getElementById('pathLinks').innerHTML = html;
-    }
-
-    async function topluSil() {
-        const paths = Array.from(document.querySelectorAll('.file-check:checked')).map(c => c.dataset.path);
-        if(paths.length && confirm(`${paths.length} öge silinecek. Emin misiniz?`)) {
-            await fetch('/api/bulk-delete', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ paths }) });
-            init();
-        }
-    }
-
-    async function topluTasi() {
-        const targetDirPath = document.getElementById('moveTargetTop').value;
-        const filePaths = Array.from(document.querySelectorAll('.file-check:checked')).map(c => c.dataset.path);
-        await fetch('/api/move', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ filePaths, targetDirPath }) });
-        init();
-    }
-
-    async function yukle(files) {
-        const fd = new FormData(); fd.append('path', currentPath);
-        for(let f of files) fd.append('files', f);
-        await fetch('/upload', { method: 'POST', body: fd });
-        init();
-    }
-
-    async function adDegistir(oldPath, cur) {
-        const n = prompt("Yeni isim:", temizIsim(cur));
-        if(n && n !== cur) { await fetch('/api/rename', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ oldPath, newName: n }) }); init(); }
-    }
-
-    async function yeniKlasor() {
-        const n = prompt("Klasör adı:");
-        if(n) { await fetch('/api/mkdir', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ folderName: n, currentPath }) }); init(); }
-    }
-
-    function hepsiniSec(s) { 
-        document.querySelectorAll('.file-check').forEach(c => c.checked = s); 
-        secimGuncelle(); 
-    }
-
-    init();
-</script>
+    <script src="/js/api.js"></script>
+    <script src="/js/ui.js"></script>
+    <script src="/js/actions.js"></script>
+    <script src="/js/app.js"></script>
 </body>
 </html>

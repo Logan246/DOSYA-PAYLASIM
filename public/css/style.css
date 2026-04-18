@@ -1,0 +1,57 @@
+:root {
+    --primary: #2563eb;
+    --sidebar: #0f172a;
+    --border: #e2e8f0;
+    --bg: #f8fafc;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+body { display: flex; width: 100%; background: var(--bg); }
+
+/* Sidebar */
+.sidebar { width: 260px; background: var(--sidebar); color: white; display: flex; flex-direction: column; justify-content: space-between; padding: 25px; height: 100vh; flex-shrink: 0; }
+.sidebar h2 { color: var(--primary); margin: 0 0 25px 0; font-size: 1.2rem; display: flex; align-items: center; gap: 10px; }
+.btn-new { width: 100%; background: var(--primary); color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.3s; }
+.btn-new:hover { background: #1d4ed8; }
+.user-info { border-top: 1px solid #334155; padding-top: 15px; font-size: 13px; color: #94a3b8; }
+.logout-link { color: #f87171; text-decoration: none; font-size: 13px; margin-top: 5px; display: block; }
+
+/* Main & Header */
+.main { flex: 1; display: flex; flex-direction: column; height: 100vh; position: relative; min-width: 0; }
+header { height: 70px; background: white; border-bottom: 1px solid var(--border); position: relative; flex-shrink: 0; }
+.header-full-width { display: flex; align-items: center; justify-content: space-between; height: 100%; padding: 0 25px; }
+.header-left, .header-right { display: flex; align-items: center; gap: 20px; }
+
+.search-container { background: #f1f5f9; padding: 8px 15px; border-radius: 8px; display: flex; align-items: center; width: 280px; }
+.search-container input { background: transparent; border: none; outline: none; margin-left: 10px; width: 100%; font-size: 14px; }
+
+/* Action Bar Overlay */
+.action-bar-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #eff6ff; display: flex; align-items: center; justify-content: space-between; padding: 0 30px; z-index: 50; border-bottom: 2px solid var(--primary); }
+.action-status { display: flex; align-items: center; gap: 12px; font-weight: 600; color: #1e40af; }
+.action-group { display: flex; align-items: center; gap: 15px; }
+.v-divider { width: 1px; height: 24px; background: #bfdbfe; }
+
+/* Butonlar */
+.btn { padding: 8px 16px; border-radius: 6px; cursor: pointer; border: none; font-weight: 600; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.btn-primary { background: var(--primary); color: white; }
+.btn-action { background: #dbeafe; color: #1e40af; }
+.btn-danger { background: #fee2e2; color: #dc2626; }
+.btn-icon-only { background: none; border: none; color: #64748b; font-size: 20px; cursor: pointer; }
+
+/* Content Area */
+.content-area { flex: 1; padding: 25px; overflow-y: auto; }
+.grid-view { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px; }
+.file-card { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 20px; position: relative; text-align: center; cursor: pointer; transition: 0.2s; }
+.file-card:hover { border-color: var(--primary); box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+.file-card i { font-size: 45px; margin-bottom: 10px; display: block; }
+.file-check { position: absolute; top: 12px; left: 12px; width: 18px; height: 18px; cursor: pointer; z-index: 10; }
+
+/* Modal */
+.move-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 1000; }
+.modal-body { background: white; width: 420px; border-radius: 12px; box-shadow: 0 20px 25px rgba(0,0,0,0.2); }
+.modal-header { padding: 15px 20px; border-bottom: 1px solid #eee; font-weight: 700; font-size: 16px; }
+.modal-list { max-height: 300px; overflow-y: auto; padding: 10px; }
+.modal-folder-item { padding: 10px 15px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.modal-folder-item:hover { background: #eff6ff; color: var(--primary); }

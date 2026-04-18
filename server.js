@@ -29,10 +29,8 @@ const auth = (req, res, next) => {
     else res.status(401).json({ error: "Giriş gerekli" });
 };
 
-// Yardımcı Fonksiyon: Dosya ismindeki sistem sayılarını temizler (Görüntüleme için)
 const getCleanName = (name) => {
     if (!name) return "";
-    // 1776442371989_dosya.pdf -> dosya.pdf
     if (name.includes('_') && !isNaN(name.split('_')[0])) {
         return name.split('_').slice(1).join('_');
     }
@@ -45,7 +43,6 @@ const getSafePath = (reqPath = "") => {
     return targetPath;
 };
 
-// NUMARALANDIRMA MANTIĞI (Windows Usulü)
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
         const targetDir = getSafePath(req.body.path || "");
@@ -57,8 +54,6 @@ const storage = multer.diskStorage({
         let originalName = Buffer.from(file.originalname, 'latin1').toString('utf8').replace(/\s+/g, '_');
         let finalName = originalName;
         let counter = 1;
-
-        // Çakışma varsa numaralandır: dosya(1).pdf
         while (fs.existsSync(path.join(targetDir, finalName))) {
             const ext = path.extname(originalName);
             const base = path.basename(originalName, ext);
@@ -70,25 +65,36 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage });
 
-// ZIP VE DETAYLI İNDİRME
-app.get('/download', auth, (req, res) => {
-    const targetPath = getSafePath(req.query.path);
-    if (!fs.existsSync(targetPath)) return res.status(404).send("Dosya bulunamadı.");
-
-    const stats = fs.statSync(targetPath);
-    const fileName = path.basename(targetPath);
-
-    if (stats.isDirectory()) {
-        const zip = new AdmZip();
-        zip.addLocalFolder(targetPath);
-        const zipBuffer = zip.toBuffer();
-        res.set('Content-Type', 'application/octet-stream');
-        res.set('Content-Disposition', `attachment; filename=${encodeURIComponent(fileName)}.zip`);
-        return res.send(zipBuffer);
-    } else {
-        // İndirirken ismin başındaki sayıları silip gönderiyoruz
-        return res.download(targetPath, getCleanName(fileName));
-    }
+// GLOBAL ARAMA İÇİN TÜM DOSYALARI TARAYAN SERVİS
+app.get('/api/all-data', auth, (req, res) => {
+    let allItems = [];
+    const scan = (dir, relPath = "") => {
+        const items = fs.readdirSync(dir);
+        items.forEach(item => {
+            const fullPath = path.join(dir, item);
+            const stats = fs.statSync(fullPath);
+            const itemRelPath = path.join(relPath, item);
+            
+            allItems.push({
+                name: item,
+                displayName: getCleanName(item),
+                path: itemRelPath,
+                isDir: stats.isDirectory(),
+                size: (stats.size / 1024).toFixed(2),
+                date: stats.mtime,
+                ext: path.extname(item).toLowerCase()
+            });
+            if (stats.isDirectory()) scan(fullPath, itemRelPath);
+        });
+    };
+    try {
+        scan(UPLOADS_DIR);
+        res.json({ 
+            allItems, 
+            recent: [...allItems].sort((a,b) => b.date - a.date).slice(0, 10),
+            folders: allItems.filter(i => i.isDir).map(i => i.path)
+        });
+    } catch (e) { res.status(500).send("Tarama hatası"); }
 });
 
 app.get('/api/browse', auth, (req, res) => {
@@ -101,7 +107,7 @@ app.get('/api/browse', auth, (req, res) => {
             const stats = fs.statSync(fullPath);
             return {
                 name: item,
-                displayName: getCleanName(item), // Arayüzde temiz isim görünsün
+                displayName: getCleanName(item),
                 isDir: stats.isDirectory(),
                 size: (stats.size / 1024).toFixed(2),
                 date: stats.mtime,
@@ -113,67 +119,32 @@ app.get('/api/browse', auth, (req, res) => {
     } catch (e) { res.status(500).send("Hata"); }
 });
 
-app.get('/api/all-data', auth, (req, res) => {
-    let allFiles = []; let allFolders = [];
-    const scan = (dir, relPath = "") => {
-        const items = fs.readdirSync(dir);
-        items.forEach(item => {
-            const fullPath = path.join(dir, item);
-            const stats = fs.statSync(fullPath);
-            const itemRelPath = path.join(relPath, item);
-            if (stats.isDirectory()) { 
-                allFolders.push(itemRelPath); 
-                scan(fullPath, itemRelPath); 
-            } else { 
-                allFiles.push({ 
-                    name: item, 
-                    displayName: getCleanName(item), // Burası artık temiz!
-                    path: itemRelPath, 
-                    date: stats.mtime 
-                }); 
-            }
-        });
-    };
-    scan(UPLOADS_DIR);
-    res.json({ folders: allFolders, recent: allFiles.sort((a,b)=>b.date-a.date).slice(0,10) });
-});
-
-app.post('/api/move', auth, (req, res) => {
-    const { filePaths, targetDirPath } = req.body;
-    filePaths.forEach(oldP => {
-        const oldFull = getSafePath(oldP);
-        const newFull = path.join(getSafePath(targetDirPath), path.basename(oldFull));
-        if (fs.existsSync(oldFull)) fs.renameSync(oldFull, newFull);
-    });
-    res.json({ success: true });
-});
-
-app.post('/api/mkdir', auth, (req, res) => {
-    const folderName = req.body.folderName.replace(/[<>:"/\\|?*]/g, "").replace(/\s+/g, "_");
-    const target = path.join(getSafePath(req.body.currentPath), folderName);
-    if (!fs.existsSync(target)) fs.mkdirSync(target);
-    res.json({ success: true });
-});
-
-app.post('/api/rename', auth, (req, res) => {
-    const oldFull = getSafePath(req.body.oldPath);
-    const newFull = path.join(path.dirname(oldFull), req.body.newName);
-    if (fs.existsSync(oldFull)) fs.renameSync(oldFull, newFull);
-    res.json({ success: true });
+app.get('/download', auth, (req, res) => {
+    const targetPath = getSafePath(req.query.path);
+    if (!fs.existsSync(targetPath)) return res.status(404).send("Dosya bulunamadı.");
+    const stats = fs.statSync(targetPath);
+    const fileName = path.basename(targetPath);
+    if (stats.isDirectory()) {
+        const zip = new AdmZip();
+        zip.addLocalFolder(targetPath);
+        res.set('Content-Disposition', `attachment; filename=${encodeURIComponent(fileName)}.zip`);
+        return res.send(zip.toBuffer());
+    } else {
+        return res.download(targetPath, getCleanName(fileName));
+    }
 });
 
 app.post('/api/bulk-delete', auth, (req, res) => {
     req.body.paths.forEach(p => {
         const f = getSafePath(p);
-        if (fs.existsSync(f)) {
-            const stats = fs.statSync(f);
-            if (stats.isDirectory()) {
-                fs.rmSync(f, { recursive: true, force: true });
-            } else {
-                fs.unlinkSync(f);
-            }
-        }
+        if (fs.existsSync(f)) fs.statSync(f).isDirectory() ? fs.rmSync(f, {recursive:true}) : fs.unlinkSync(f);
     });
+    res.json({ success: true });
+});
+
+app.post('/api/mkdir', auth, (req, res) => {
+    const target = path.join(getSafePath(req.body.currentPath), req.body.folderName.replace(/\s+/g, "_"));
+    if (!fs.existsSync(target)) fs.mkdirSync(target);
     res.json({ success: true });
 });
 
@@ -184,9 +155,7 @@ app.post('/login', (req, res) => {
     if (pass === '1234') {
         req.session.user = { name: user || 'Misafir' };
         res.redirect('/');
-    } else {
-        res.send("Hatalı şifre! <a href='/login'>Tekrar dene</a>");
-    }
+    } else { res.send("Hatalı şifre!"); }
 });
 
 app.get('/logout', (req, res) => { req.session.destroy(); res.redirect('/login'); });
